@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.3.2] - 2026-01-20
+### Added
+- Splash screen to display while the executable file is loading, if PyInstaller is used to package the script as an executable
+- Set the PDF output file to automatically pop up on completion of the worksheet
+
+### Fixed
+- Some minor bugs
+  
 ## [1.3.1] - 2025-10-24
 ### Added
 - Changed the graph plotting functions so that graphs are visualised internally using FigureCanvasTkAgg, rather than relying on exporting and importing png files with Matplotlib
