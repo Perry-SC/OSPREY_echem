@@ -12,10 +12,11 @@ from tkinter import ttk
 import numpy as np 
 import statsmodels.api as sm
 import os
-#from cryptography.fernet import Fernet #Can uncomment if going back to encrypting. No need to import if only hiding the file 
+from cryptography.fernet import Fernet #Can uncomment if going back to encrypting. No need to import if only hiding the file 
 from csv import reader as csv_reader
 from subprocess import run as subprocess_run
 from subprocess import DEVNULL as subprocess_DEVNULL
+from subprocess import Popen
 from reportlab.lib.pagesizes import A4
 from reportlab.pdfgen import canvas
 from reportlab.lib.units import inch
@@ -23,6 +24,15 @@ import tkinter.font as tkfont
 from PIL import Image, ImageTk
 from matplotlib.figure import Figure
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
+from random import shuffle
+
+# Thanks to CodersLegacy on YouTube for help with the splash screen
+# https://www.youtube.com/watch?v=sKMQpy56HSY
+if getattr(sys, "frozen", False):
+    # If the application is run as a bundle, the PyInstaller bootloader
+    # extends the syst module by a flag frozen=True and sets the app
+    # path into variable _MEIPASS
+    import pyi_splash
 
 class CustomMessageBox(Toplevel):
     def __init__(self, master, message, base_font, bg_color, title="Feedback"):
@@ -85,7 +95,8 @@ class Feedback:
         '''-------- Titles and introduction --------'''
         
         ### Add in the text for your introduction, title and subheading into these sections         
-        self.introduction_text = "This worksheet forms the assessment and feedback for the Introduction to Electrochemistry practical. Work through the questions below one at a time and hit submit when ready. If your answer is correct, the worksheet will award full marks. If not, a point penalty will be applied and you will receive some feedback on how best to tackle common errors. \n\n The answers should be completed one at a time in order. Do not skip questions. Some questions will depends on previous answers, and so skipping questions may cause errors to be carried forwards and will lose you marks. \n\n You may take as many attempts as you wish to submit a correct answer. You may also select solve to have the answer given to you. In this case the answer will be revealed and a score of zero awarded for that question. \n\nUnless otherwise stated, all answers should be given to 3 significant figures (3 s.f.). For example, 𝜋 would be reported as 3.14. \n\n For very small numbers, powers may be represented using e-n to mean x10⁻ⁿ, although decimals will be accepted as well. An acceptable decreasing sequence could be 0.1, 0.01, 0.001, 0.0001, 1e-05, 1e-06. \n\nNumbers that meet multiple of these conditions should follow all rules For example 1.2300004 x 10\u207B\u2075 should be reported to 3 s.f. as 1.23e-05."
+        self.introduction_text = "This worksheet forms the assessment and feedback for the Introduction to Electrochemistry practical. Work through the questions below one at a time and hit submit when ready. If your answer is correct, the worksheet will award full marks. If not, a point penalty will be applied and you will receive some feedback on how best to tackle common errors. \n\n The answers should be completed one at a time in order. Do not skip questions. Some questions will depends on previous answers, and so skipping questions may cause errors to be carried forwards and will lose you marks. \n\n You may take as many attempts as you wish to submit a correct answer. You may also select solve to have the answer given to you. In this case the answer will be revealed and a score of zero awarded for that question. \n\nUnless otherwise stated, all answers should be given to 3 significant figures (3 s.f.). For example, 𝜋 would be reported as 3.14.  Note that scientific convention is that trailing zeros are not significant as they don't offer any additional precision, so 0.1 to 3 s.f. is 0.1, not 0.100.\n\n For very small numbers, powers may be represented using e-n to mean x10⁻ⁿ, although decimals will be accepted as well. An acceptable decreasing sequence could be 0.1, 0.01, 0.001, 0.0001, 1e-05, 1e-06. \n\nNumbers that meet multiple of these conditions should follow all rules For example 1.2300004 x 10\u207B\u2075 should be reported to 3 s.f. as 1.23e-05."
+        #self.introduction_text = "This worksheet forms the assessment and feedback for the Introduction to Electrochemistry practical. Work through the questions below one at a time and hit submit when ready. If your answer is correct, the worksheet will award full marks. If not, a point penalty will be applied and you will receive some feedback on how best to tackle common errors."
         self.worksheet_heading = "Introduction to Electrochemistry"
         self.worksheet_subheading = "Smart worksheet and feedback form"
                 
@@ -257,7 +268,7 @@ class Feedback:
         ### These are the things that you need to change to build your worksheet 
         question_q1 = "Question 1: What was the radius of your electrode (in m)?"###Add in the text for the question you want to ask. The question has to be kept inside the quote marks for the code to work, e.g. "This is the text for my question"
         max_score_q1 = 1.0 ### Record the max score for this question
-        penalty_q1 = 0.25 ### Record the penalty for each incorrect attempt
+        penalty_q1 = 0.5 ### Record the penalty for each incorrect attempt
         answer_q1 = [0.0015] ### Record the answer for this question. The answer must be kept inside the square brackets to work. Multiple acceptable answers can be given by separating them with commas, e.g. [answer1 , answer2, answer3]
         wrong_answers_q1 = [0.003] ### enter any common wrong answers that require specific feedback here, comma separated and inside quote marks. This can be left blank if not needed
         feedback_q1 = ["It looks like you have entered the diameter of the electrode instead of the radius.", "Make sure you have used the correct unit conversion to report the radius in meters. There are 1000 mm in a meter."] ### Add in the message you want to pop up here, inside the quote marks after message =. If you want a unit to appear after the correct answer, include this at the start. If using the wrong answers option, inlcude a list of feedbacks in the same order as in the wrong answers. The final item should then be for generic feedback if none of the wrong answers are chosen.
@@ -312,9 +323,9 @@ class Feedback:
         ### These are the things that you need to change to build your worksheet 
         question_q2 = "Question 2: What was the area of your electrode (in m²)?" ###Add in the text for the question you want to ask. The question has to be kept inside the quote marks for the code to work, e.g. "This is the text for my question"
         max_score_q2 = 1.0 ### Record the max score for this question
-        penalty_q2 = 0.25 ### Record the penalty for each incorrect attempt
-        feedback_q2 = ["It looks like you forgot to square the radius of your electrode. Remember that the formula for the area of a circle is 𝜋r²", "Remember that the formula for the area of a circle is 𝜋r², and check you have reported your answer to the correct number of decimal places. Also note that the correct format for very small numbers such as 10⁻⁶ is 1e-06, not 1e-6."] ### Add in the message you want to pop up here, inside the quote marks after message =.
-        solved_feedback_q2 = ["Remember that the formula for the area of a circle is 𝜋r², and check you have reported your answer to the correct number of decimal places. Also note that the correct format for very small numbers such as 10⁻⁶ is 1e-06, not 1e-6."]
+        penalty_q2 = 0.5 ### Record the penalty for each incorrect attempt
+        feedback_q2 = ["It looks like you forgot to square the radius of your electrode. Remember that the formula for the area of a circle is 𝜋r²", "Remember that the formula for the area of a circle is 𝜋r², and check you have reported your answer to the correct number of significant figures. Also note that the correct format for very small numbers such as 10⁻⁶ is 1e-06."] ### Add in the message you want to pop up here, inside the quote marks after message =.
+        solved_feedback_q2 = ["Remember that the formula for the area of a circle is 𝜋r², and check you have reported your answer to the correct number of significant figures. Also note that the correct format for very small numbers such as 10⁻⁶ is 1e-06."]
         sf_q2 = self.sigfig ### How many significant figures should the answer be rounded to? Enter None if you do not want any rounding, or self.sigfig to call the global sigfig number that was defined earlier
         wrong_answers_q2 = [] ### enter any common wrong answers that require specific feedback here, comma separated and inside quote marks. This can be left blank if not needed
         
@@ -390,7 +401,7 @@ class Feedback:
         ### These are the things that you need to change to build your worksheet 
         question_q3 = "Question 3: What was the concentration of CuSO\u2084 (in mol m\u207B\u00B3)?"###Add in the text for the question you want to ask. The question has to be kept inside the quote marks for the code to work, e.g. "This is the text for my question"
         max_score_q3 = 1.0 ### Record the max score for this question
-        penalty_q3 = 0.25 ### Record the penalty for each incorrect attempt
+        penalty_q3 = 0.5 ### Record the penalty for each incorrect attempt
         answer_q3 = [5.0] ### Record the answer for this question. The answer must be kept inside the square brackets to work. Multiple acceptable answers can be given by separating them with commas, e.g. [answer1 , answer2, answer3]
         wrong_answers_q3 = [] ### enter any common wrong answers that require specific feedback here, comma separated and inside quote marks. This can be left blank if not needed
         feedback_q3 = ["Make sure you have used the correct unit conversion to report the concentration in mol m\u207B\u00B3. Sometimes it helps to think conceptually about unit conversions. If there is 1 mole in a cubic decimeter, how mnay moles could you fit in a cubic meter?"] ### Add in the message you want to pop up here, inside the quote marks after message =. If you want a unit to appear after the correct answer, include this at the start. If using the wrong answers option, inlcude a list of feedbacks in the same order as in the wrong answers. The final item should then be for generic feedback if none of the wrong answers are chosen.
@@ -444,7 +455,7 @@ class Feedback:
         ''' -------- Question q4 -------- '''   
         ### These are the things that you need to change to build your worksheet 
         max_score_q4 = 1.0 ### Record the max score for this question
-        penalty_q4 = 0.25 ### Record the penalty for each incorrect attempt
+        penalty_q4 = 0.5 ### Record the penalty for each incorrect attempt
         feedback_q4 = ["\n\nRemember that linear equations take the form y = mx + c. \nValues for y and x should therefore be selected to match components from the Randles–Ševčík equation such that a linear relationship is achieved, with other parameters contained in the gradient and/or intercept. \n\nIn order to find a liner relationship, try lining up the generic expression y = mx + c with the Randles–Ševčík equation. y would be iₚ seeing as they're both on the left of the equation, and there is no term for the intercept, so we don't have to worry about c (a scan rate of zero means you aren't sweeping at all, so there would be no peaks and iₚ would be zero, therefore the intercept of the linear plot should be zero). \n\nSo we know what y is and we don't have a value for c, now we just look at the remaining terms in the Randles–Ševčík equation and assign them to either m or x. Which of the options given in the checkboxes would be assigned to x?"]  ### Add in the message you want to pop up here, inside the quote marks after message =. If you want a unit to appear after the correct answer, include this at the start.
         solved_feedback_q4 = ["Remember that linear equations take the form y = mx + c. \nValues for y and x should therefore be selected to match components from the Randles–Ševčík equation such that a linear relationship is achieved, with other parameters contained in the gradient and/or intercept. \n\nIn order to find a liner relationship, try lining up the generic expression y = mx + c with the Randles–Ševčík equation. y would be iₚ seeing as they're both on the left of the equation, and there is no term for the intercept, so we don't have to worry about c (a scan rate of zero means you aren't sweeping at all, so there would be no peaks and iₚ would be zero, therefore the intercept of the linear plot should be zero). \n\nSo we know what y is and we don't have a value for c, now we just look at the remaining terms in the Randles–Ševčík equation and assign them to either m or x. x variables are what we change, which in this experiment was the scan rate. The Randles–Ševčík equation gives scan rate (𝜈) in terms of the its root (𝜈¹\u141F²), so that's the form we use if we want a linear y = mx + c style plot."]
         answer_q4 = ["| 𝑖ₚ | vs 𝜈¹\u141F²"] ### Record the answer for this question. The answer must be kept inside the square brackets to work. Multiple acceptable answers can be given by separating them with commas, e.g. [answer1 , answer2, answer3]
@@ -621,7 +632,7 @@ class Feedback:
 
         ### These are the things that you need to change to build your worksheet  
         max_score_q6 = 1.0 ### Record the max score for this question
-        penalty_q6 = 0.25 ### Record the penalty for each incorrect attempt
+        penalty_q6 = 0.5 ### Record the penalty for each incorrect attempt
         question_q6 = "Question 6: Enter in your x axis label. Take care to follow all instructions given in the text above. (Hint: the worksheet will accept lower case v in place of nu for simplicity." ###Add in the text for the question you want to ask. The question has to be kept inside the quote marks for the code to work, e.g. "This is the text for my question"
         sf_q6 = None ### How many significant figures should the answer be rounded to? Enter None if you do not want any rounding, or self.sigfig to call the global sigfig number that was defined earlier
         
@@ -693,7 +704,7 @@ class Feedback:
 
         ### These are the things that you need to change to build your worksheet 
         max_score_q7 = 1.0 ### Record the max score for this question
-        penalty_q7 = 0.25 ### Record the penalty for each incorrect attempt
+        penalty_q7 = 0.5 ### Record the penalty for each incorrect attempt
         question_q7 = "Question 7: Enter in your y axis label. Take care to follow all instructions given in the text above" ###Add in the text for the question you want to ask. The question has to be kept inside the quote marks for the code to work, e.g. "This is the text for my question"
         sf_q7 = None ### How many significant figures should the answer be rounded to? Enter None if you do not want any rounding, or self.sigfig to call the global sigfig number that was defined earlier
         
@@ -767,7 +778,7 @@ class Feedback:
         ### These are the things that you need to change to build your worksheet 
         question_q8 = "Question 8: What is the gradient of your trendline? Use a linear regression to ensure you have sufficient precision." ###Add in the text for the question you want to ask. The question has to be kept inside the quote marks for the code to work, e.g. "This is the text for my question"
         max_score_q8 = 2.0 ### Record the max score for this question
-        penalty_q8 = 0.5 ### Record the penalty for each incorrect attempt
+        penalty_q8 = 1.0 ### Record the penalty for each incorrect attempt
         sf_q8 = self.sigfig ### How many significant figures should the answer be rounded to? Enter None if you do not want any rounding, or self.sigfig to call the global sigfig number that was defined earlier 
         feedback_q8 = ["It looks like you have carried out the correct calculation but used the wrong data. The value you have entered is negative, but the question asked you to use absolute values of current, i.e. only positive values. You can see the reason for this by checking with the Randles–Ševčík equation, which takes the modulus peak current. \n\nReset the graph above, and enter in the absolute values of peak current as required.  You may want tot take the opportunity to check the other specified data requirements to make sure that you have followed those as well." , "Ensure you are using the correct value from the regression table. Remember that Excel calls the gradient XVariable. This value should just be copied straight out of a regression table without needing any conversions at all, just make sure you are using the correct number of significant figures."]  ### Add in the message you want to pop up here, inside the quote marks after message =.
         solved_feedback_q8 = ["Ensure you are using the correct value from the regression table. Remember that Excel calls the gradient XVariable. This value should just be copied straight out of a regression table without needing any conversions at all, just make sure you are using the correct number of significant figures."]
@@ -862,7 +873,7 @@ class Feedback:
         ### These are the things that you need to change to build your worksheet 
         question_q9 = "Question 9: Use the Randles–Ševčík equation and the gradient from your trendline to determine the diffusion coefficient (D) of copper in m\u00B2 s\u207B\u00B9" ###Add in the text for the question you want to ask. The question has to be kept inside the quote marks for the code to work, e.g. "This is the text for my question"
         max_score_q9 = 4.0 ### Record the max score for this question
-        penalty_q9 = 1.0 ### Record the penalty for each incorrect attempt
+        penalty_q9 = 2.0 ### Record the penalty for each incorrect attempt
         sf_q9 = self.sigfig ### How many significant figures should the answer be rounded to? Enter None if you do not want any rounding, or self.sigfig to call the global sigfig number that was defined earlier 
         feedback_q9 = ["It looks like you may have forgotten to square the final term. Don't forget that D in the Randles Ševčík equation is in the form of D¹\u141F², so the final step will be to square your answer", "It looks like you may have used the wrong value of n in your calculation. Using the Randles Ševčík equation equation to calculate the diffusion coefficient works by looking at the peak caused by one electrochemical reaction. What reaction specifically is causing the peak you are looking at? How many electrons are transferred during that reaction?",  "Double check your calculations, and pay particular attention to your unit conversions. As a rough guide, the answer should be on the order of 10\u207B\u00B9\u2070 m, i.e. 1e-10"]  ### Add in the message you want to pop up here, inside the quote marks after message =.
         solved_feedback_q9 = ["The diffusion coefficient (D) can be determined from the gradient of the Randles–Ševčík plot. Looking at the Randles–Ševčík equation, plotting 𝑖ₚ versus v⁻¹\u141F² will leave the gradient as equal to all other terms, 2.69x10⁵ x n³\u141F² x A x c x D¹\u141F² \n\n n is 1, A is your area and c is your concentration, both of which you have already found above.\n\n A quick rearrangement will give the D¹\u141F² = m / (2.69x10⁵ x n³\u141F² x A x c), so D = (m / (2.69x10⁵ x n³\u141F² x A x c))²" ]
@@ -953,7 +964,7 @@ class Feedback:
         ### These are the things that you need to change to build your worksheet 
         question_q10 = "Question 10: Perform a linear regression in Excel to determine the 95% confidence intervals for your linear fit." ###Add in the text for the question you want to ask. The question has to be kept inside the quote marks for the code to work, e.g. "This is the text for my question"
         max_score_q10 = 2.0 ### Record the max score for this question
-        penalty_q10 = 0.5 ### Record the penalty for each incorrect attempt
+        penalty_q10 = 1.0 ### Record the penalty for each incorrect attempt
         feedback_q10 = ["It looks like you may have entered your confidence values the wrong way around. The headings 'lower' and 'upper' 95% confidence values should be labelled clearly in Excel. The upper and lower refers to the magnitude of the value, so this canbe confusing when working with negative gradients. Double check the regression table headings to make sure you are using the correct one", "It looks like you may have used the confidence values from the intercept rather than for the gradient. Remember that Excel calls the gradient 'XVariable' in the regression table. You should select the upper and lower confidence values from this row.", "Ensure you are using the correct value from the regression table. Remember that Excel calls the gradient XVariable. This value should just be copied straight out of a regression table without needing any conversions at all, just make sure you are using the correct number of significant figures."]  ### Add in the message you want to pop up here, inside the quote marks after message =.
         wrong_answers_q10 = []
         sf_q10 = self.sigfig ### How many significant figures should the answer be rounded to? Enter None if you do not want any rounding, or self.sigfig to call the global sigfig number that was defined earlier 
@@ -1074,7 +1085,7 @@ class Feedback:
         ### These are the things that you need to change to build your worksheet 
         question_q11 = "Question 11: Based on this, determine the min and max possible values of D for copper in m² s⁻¹" ###Add in the text for the question you want to ask. The question has to be kept inside the quote marks for the code to work, e.g. "This is the text for my question"
         max_score_q11 = 2.0 ### Record the max score for this question
-        penalty_q11 = 0.5 ### Record the penalty for each incorrect attempt
+        penalty_q11 = 1.0 ### Record the penalty for each incorrect attempt
         feedback_q11 = ["It looks like you may have forgotten to square the final term. The calculation here is the same as for how you calculated your diffusion coefficient from the gradient. Don't forget that D in the Randles Ševčík equation is in the form of D¹\u141F², so the final step will be to square your answer", "The calculation here is the same as for how you calculated your diffusion coefficient from the gradient. Double check your calculations, and pay particular attention to your unit conversions. Most of the complicated unit conversion is handled by the 2.69x10⁵ constant, so if you want units of m² s⁻¹ you just need to make sure that current and scan rate are in SI units (A and V/s respectively), and that all dimensional terms are in metres.\n\n Ensure you are using the correct value from the regression table, Excel calls gradient XVariable. As a check, your confidence values should be very close to the gradeint. Remember that the confidence levels are expressed with the same units as the gradient, so the conversion of a 95% confidence value to a diffusion coefficient would be the same calculation as the conversion of a gradient to a diffusion coefficient."]  ### Add in the message you want to pop up here, inside the quote marks after message =.
         self.labels_q11 = ["Lower D value", "Upper D value"] ### Add in the labels that will go over the top of each entry box
         answer_cols_q11 = 2 ### How many columns do you want the answer boxes to be divided between?
@@ -1204,7 +1215,7 @@ class Feedback:
         ### These are the things that you need to change to build your worksheet 
         question_q12 = "Question 12: Finally what is the error on your calculated value of D in m² s⁻¹?" ###Add in the text for the question you want to ask. The question has to be kept inside the quote marks for the code to work, e.g. "This is the text for my question"
         max_score_q12 = 2.0 ### Record the max score for this question
-        penalty_q12 = 0.5 ### Record the penalty for each incorrect attempt
+        penalty_q12 = 1.0 ### Record the penalty for each incorrect attempt
         feedback_q12 = ["Remember that the error is defined as the maximum difference between the upper and lower D values, as were calculated from the 95% confidence values, and the actual value of D. It looks like you have entered the smallest of these two values, rather than the largest. Replace your answer with the larger of the two options. You can use a MAX function to determine this, or read the values directly out of Excel." , "Remember that the error is defined as the maximum difference between the upper and lower D values, as were calculated from the 95% confidence values, and the actual value of D. It looks like you have entered the difference between the lower and upper values (Dmax - Dmin), rather than the largest difference between the values and D (max(Dmax - D, D - Dmin)." , "Remember that the error is defined as the maximum difference between the upper and lower D values, as were calculated from the 95% confidence values, and the actual value of D. You have already calculated these values in the previous step, or if you hit solve they are not displayed in the boxes. \n\nThe error should be the difference between either the upper D value and D, or the lower D value and D, whichever is larger. You do not need to add in ± or any signs or symbols along with your answer here."] ### Add in the message you want to pop up here, inside the quote marks after message =.
         sf_q12 = self.sigfig ### How many significant figures should the answer be rounded to? Enter None if you do not want any rounding, or self.sigfig to call the global sigfig number that was defined earlier 
         wrong_answers_q12 = []
@@ -1395,7 +1406,7 @@ class Feedback:
         ### These are the things that you need to change to build your worksheet 
         question_q14 = "Question 14: Match up the reaction to the peak. Type only the number into the correct box. Not all reactions are present in the CV so some boxes should remain blank. All boxes must be correctly filled and/or correctly empty for full marks to be awarded" ###Add in the text for the question you want to ask. The question has to be kept inside the quote marks for the code to work, e.g. "This is the text for my question"
         max_score_q14 = 4.0 ### Record the max score for this question
-        penalty_q14 = 1.0 ### Record the penalty for each incorrect attempt
+        penalty_q14 = 2.0 ### Record the penalty for each incorrect attempt
         feedback_q14 = ["When reading a CV you should trace around the plot in the same direction in which it was scanned experimentally. Follow the scan direction of the CV and consider what species is present before and after the peak. \n\nYou are starting on the right hand side of the CV, with CuSO₄ (you know this because the current is zero, so no net rate of reaction, or you can check your experimental parameters in your notebook / lab script). So, at this point all of the copper is in the form of Cu²⁺. You then sweep to the left and get a negative peak, which will be a reduction. What would Cu²⁺ be reduced to? Sweeping more negatively gives another peak. What species would be reduced here? You can apply the same logic to oxidations (positive peaks) in the forward sweep.\n\n You can also get clues from where you are looking at the CV. If you are looking in a region of positive potential, that will be an oxidising environment, so you could expect to see peaks for reactions involving the most oxidised form of copper, and vice versa.\n\nAnother hint you get from CVs is in the shape of the peaks. Consider a reaction of A + e⁻ → B. If both species are in solution, you would expect the characteristic 'duck shape'. This is because the duck shape is created by diffusion controlled electrochemical reactions - the electrode was to 'wait' for more A to arrive before it can be reduced to B. \n\nHowever, if one species is in solution and the other is a solid, you would expect a very different peak shape. For example, in A(s) + e⁻ → B(aq) you don't have to wait for a A to arrive at the electrode, it's already stuck on the surface. The reduction of A is therefore not diffusion controlled and should give a symmetrical Gaussian peak."]  ### Add in the message you want to pop up here, inside the quote marks after message =.
         solved_feedback_q14 = ["When reading a CV you should trace around the plot in the same direction in which you it was scanned experimentally. Follow the scan direction of the CV and consider what species is present before and after the peak. \n\nYou are starting on the right hand side of the CV, with CuSO₄ (you know this because the current is zero, so no net rate of reaction, or you can check your experimental parameters in your notebook / lab script). So, at this point all of the copper is in the form of Cu²⁺. You then sweep to the left and see a negative peak which tells us we have a reduction. That gives two options, Cu²⁺ → Cu⁺ or Cu²⁺ → Cu⁰\n\nIf we look further to the left of the sweep, there's another reduction peak. This indicates that a further reduction must be possible. Cu⁰ cannot be further reduced, so this peak must be Cu²⁺ → Cu⁺, and so the following peak must be Cu⁺ → Cu⁰. \n\nWe can also use the peak shape to help identify the peak. The peak has that classic 'duck shape', indicating both species are in solution. This is because the duck shape is created by diffusion controlled electrochemical reactions - the electrode was to 'wait' for more A to arrive before it can be reduced to B. Cu⁰ is a solid, which would not give a duck shape peak, so the peak must be due to Cu²⁺ → Cu⁺, which are both solution species."]
         self.labels_q14= ["Cu⁰ → Cu⁺ + e⁻", "Cu⁰ → Cu²⁺ + 2e⁻", "Cu⁺ → Cu²⁺ + e⁻", "Cu⁺ + e⁻ → Cu⁰", "Cu²⁺ + 2e⁻ → Cu⁰", "Cu²⁺ + e⁻ → Cu⁺"] ### Add in the labels for the user to assign 
@@ -1479,7 +1490,7 @@ class Feedback:
         ''' -------- Question q15 -------- '''   
         ### These are the things that you need to change to build your worksheet 
         max_score_q15 = 1.0 ### Record the max score for this question
-        penalty_q15 = 0.25 ### Record the penalty for each incorrect attempt
+        penalty_q15 = 0.5 ### Record the penalty for each incorrect attempt
         #feedback_q15 = ["To find the answer, first check the units - since the calculation is to find time, the units should be in seconds. Scan rate has units of V/s, and potential has units of V, what calculation would give you an answer in s? \n\nSecond, consider scale. If the scan rate is 1 V s⁻¹, a sweep from 0 V to 1 V would take the same amount of time as from 99 V to 100 V. Does your answer take this into account?\n\nDon't get confused by the summation symbol ( ∑ ). This is important in calculating the time data, as the calculation involving scan rate and potential will only return the time that passed in a single potential step. To calculate the time that passes over multiple potential steps, you would therefore add the time that passes in each step together."] ### Add in the message you want to pop up here, inside the quote marks after message =. If you want a unit to appear after the correct answer, include this at the start.
         answer_q15 = ["𝑡ᵢ = ∑ { (𝐸ᵢ - 𝐸ᵢ₋₁) / 𝜈 }"] ### Record the answer for this question. The answer must be kept inside the square brackets to work. Multiple acceptable answers can be given by separating them with commas, e.g. [answer1 , answer2, answer3]
         wrong_answers_q15 = ["𝑡ᵢ = { ∑ 𝐸ᵢ / 𝜈 }", "𝑡ᵢ = ∑ { 𝐸ᵢ x 𝜈 }", "𝑡ᵢ = ∑ { (𝐸ᵢ - 𝐸ᵢ₋₁) x 𝜈 }"]
@@ -1636,11 +1647,12 @@ class Feedback:
         ### These are the things that you need to change to build your worksheet 
         question_q17 = "Question 17: Based on your answer to the previous question, a graph has been plotted. In order to accurately integrate the Cu⁰ oxidation peak, it is first necessary to perform a background subtraction. The background subtraction is done by carrying out a linear fit to a region of the data that corresponds to the background signal. Use the two text boxes to enter in a lower and upper 𝑡 value that will be used to the linear fit. \n\n Hit Preview to see the linear fit and adjust as needed, then click submit when you are ready. \n\nHint: This worksheet has preset coded limits for where the baseline should be based on your lab script. To make sure you don't push these limits, it is better to choose a middle range for your baseline, rather than pushing the data range to its limit. If the worksheet says the range is incorrect, you may have miscalculated the time axis. The time range should be between 0 and ~ 350 s. Check with a demonstrator if unsure." ###Add in the text for the question you want to ask. The question has to be kept inside the quote marks for the code to work, e.g. "This is the text for my question"
         max_score_q17 = 2.0 ### Record the max score for this question
-        penalty_q17 = 0.5 ### Record the penalty for each incorrect attempt
+        penalty_q17 = 1.0 ### Record the penalty for each incorrect attempt
         feedback_q17 = ["When fitting the background for a peak, the linear fit is desigined to present a projection of how the background signal would look if it were to continue in a linear fashion underneath the peak. This should therefore be a fit of a linear region before the onset of the peak (i.e. to the left of the peak). \n\nNote that the question is asking what data range should be used to perform a linear fit that can be extrapolated to make a baseline. The data used to fit the baseline should therefore not contain any of the same data that makes up that peak. \n\nThe extrapolated baseline will not necessarily connect up the left and right hand side of the peak to be integrated, it is fine if it runs linearly underneath. \n\nMake sure that the linear region is relatively flat and confined to a resonable region of the plot. If you believe the region you have selected is ok, the selected region may just be too wide, so select a narrower window.\n\nFor the selection of the peak itself, use the change in colour to make sure that you are selecting the whole of the peak from the bottom to the top. The integration would only take part in the region that you select, so have you captured the entirity of the area under the peak?"]  ### Add in the message you want to pop up here, inside the quote marks after message =.
         wrong_answers_q17 = []
         self.labels_q17= ["baseline lower 𝑡", "baseline upper 𝑡", "peak lower 𝑡", "peak upper 𝑡"] ### Add in the labels for the user to assign 
         self.answers_q17 = [[(150, 250)] , [(150, 250)],[ (200,300)], [(200,300)]] ###Add in the correct answer in the same order as above. If the box should remain blank, enter "". To accept a range of answers, enter the range in format (lowest number, highest number). 
+        self.solved_answer_q17 = [[160],[240],[250],[290]]
         answer_cols_q17 = 2 ### How many columns do you want the answer boxes to be divided between?
         self.integration_unit_q17 = "C" ### If the function is doing an integration, this will display the unit next to the value on the graph
         sf_q17 = None ### How many significant figures should the answer be rounded to? Enter None if you do not want any rounding, or self.sigfig to call the global sigfig number that was defined earlier 
@@ -1683,7 +1695,7 @@ class Feedback:
 
         # This creates a button to cause an action. Line 1 creates the button, and assigns a function to be called when it is pressed with 'command'. Line to adds it to position on the grid.
         # This is a solve button 
-        self.button_solve_q17 = ttk.Button(self.frame_q17, style="Custom.TButton", text = "Solve", command = lambda: [self.solve_answer_array("q17", self.frame_q17, self.answers_q17,  max_score_q17, feedback_q17, self.button_list_q17, self.entry_list_q17, self.flag_list_q17, answer_cols_q17, sf=sf_q17) , self.button_preview_q17.invoke() ] )
+        self.button_solve_q17 = ttk.Button(self.frame_q17, style="Custom.TButton", text = "Solve", command = lambda: [self.solve_answer_array("q17", self.frame_q17, self.solved_answer_q17,  max_score_q17, feedback_q17, self.button_list_q17, self.entry_list_q17, self.flag_list_q17, answer_cols_q17, sf=sf_q17) , self.button_preview_q17.invoke() ] )
         self.button_solve_q17.grid(row=0, column=column+3, padx=10, rowspan=row+3, pady=5, sticky = 'w')
         self.button_list_q17.append(self.button_solve_q17)
 
@@ -1723,7 +1735,7 @@ class Feedback:
         ''' -------- Question  q18 -------- '''
         ### These are the things that you need to change to build your worksheet 
         max_score_q18 = 2.0 ### Record the max score for this question
-        penalty_q18 = 0.5 ### Record the penalty for each incorrect attempt
+        penalty_q18 = 1.0 ### Record the penalty for each incorrect attempt
         feedback_q18 = ["It looks like you have used the wrong value of n (number of electrons) in your calculations. Have a look at exactly what reaction is occuring to produce this oxidation peak (it may help to look back at Question 14). How many electrons are being transferred during this oxidation from Cu to Cu⁺?", "It looks like you have only completed half of the calculation. This is the correct value for the number of moles, but the question asked for the mass of copper,reported in grams. Use the atomic mass of copper provided (63.5 g mol⁻¹) to convert your determined number of moles into mass.", "Double check the parameters in Faraday's law, and rearrange the equation so that you are able to solve for the mass of copper. It might help to do this as a two step calculations, where you first calculate the number of moles of copper (m) and then use the atomic mass of copper to convert this values from moles to grams. You shouldn't need to do any unit conversions as charge is given to you in C, Faraday's constant is in C mol⁻¹ and copper's atomic mass is in g mol⁻¹. \n\nMake sure you consider how many electrons are being transferred during the reation at the peak you are looking at. You may want to refer back your answers to question 14 to double check how many electrons are being transferred here."] ### Add in the message you want to pop up here, inside the quote marks after message =.
         sf_q18 = self.sigfig ### How many significant figures should the answer be rounded to? Enter None if you do not want any rounding, or self.sigfig to call the global sigfig number that was defined earlier 
         question_q18 = "Question 18: Faraday's law relates charge passed for an electrochemical reaction to the number of moles of a product consumed:" ###Add in the text for the question you want to ask. The question has to be kept inside the quote marks for the code to work, e.g. "This is the text for my question"
@@ -1818,14 +1830,14 @@ class Feedback:
         ''' -------- Question q19 -------- '''   
         ### These are the things that you need to change to build your worksheet 
         max_score_q19 = 1.0 ### Record the max score for this question
-        penalty_q19 = 0.25 ### Record the penalty for each incorrect attempt
+        penalty_q19 = 0.5 ### Record the penalty for each incorrect attempt
         #feedback_q19 = ["To find the answer, first check the units - since the calculation is to find time, the units should be in seconds. Scan rate has units of V/s, and potential has units of V, what calculation would give you an answer in s? \n\nSecond, consider scale. If the scan rate is 1 V s⁻¹, a sweep from 0 V to 1 V would take the same amount of time as from 99 V to 100 V. Does your answer take this into account?\n\nDon't get confused by the summation symbol ( ∑ ). This is important in calculating the time data, as the calculation involving scan rate and potential will only return the time that passed in a single potential step. To calculate the time that passes over multiple potential steps, you would therefore add the time that passes in each step together."] ### Add in the message you want to pop up here, inside the quote marks after message =. If you want a unit to appear after the correct answer, include this at the start.
         answer_q19 = ["During the pause, copper was continually reduced"] ### Record the answer for this question. The answer must be kept inside the square brackets to work. Multiple acceptable answers can be given by separating them with commas, e.g. [answer1 , answer2, answer3]
         wrong_answers_q19 = ["During the pause, all electrochemistry stopped", "During the pause, copper was continually oxidised"]
         self.labels_q19 = ["During the pause, all electrochemistry stopped", "During the pause, copper was continually reduced", "During the pause, copper was continually oxidised"] ### Record all of the possible checkboxes you want to show, including the correct answer and all wrong answers. The list of possible labels should be inside the square brackets, with each label inside quote marks. E.g. ["label 1", "label 2", label 3"]
         self.checkbutton_cols_q19 = 1 ### How many columns do you want the checkboxes to be divided between?
 
-        feedback_q19 = ["Look back over the lab script to see what happens when you hit pause in the experiment. Ask a demonstrator if you are unsure", "Consider what electrochemical reactions are happening during the CV, and what the result of the pause will be. \n\nThe pause function is a pause, not a stop, so reactions will continue during the pause. Look back at your answer to question 14 to help you. \n\nWhat reaction was happening when you hit pause? Is the current positive or negative? Does that mean there is an oxidation or a reduction?"] 
+        feedback_q19 = ["\n\nLook back over the lab script to see what happens when you hit pause in the experiment. Ask a demonstrator if you are unsure", "\n\nConsider what electrochemical reactions are happening during the CV, and what the result of the pause will be. \n\nThe pause function is a pause, not a stop, so reactions will continue during the pause. Look back at your answer to question 14 to help you. \n\nWhat reaction was happening when you hit pause? Is the current positive or negative? Does that mean there is an oxidation or a reduction?"] 
 
                         #The lists create a record of all of the buttons, entry fields etc as they are made so they can be disabled after an answer is given and graded
         self.button_list_q19 = []
@@ -1879,14 +1891,14 @@ class Feedback:
         ''' -------- Question q20 -------- '''   
         ### These are the things that you need to change to build your worksheet 
         max_score_q20 = 1.0 ### Record the max score for this question
-        penalty_q20 = 0.25 ### Record the penalty for each incorrect attempt
-        #feedback_q20 = ["To find the answer, first check the units - since the calculation is to find time, the units should be in seconds. Scan rate has units of V/s, and potential has units of V, what calculation would give you an answer in s? \n\nSecond, consider scale. If the scan rate is 1 V s⁻¹, a sweep from 0 V to 1 V would take the same amount of time as from 99 V to 100 V. Does your answer take this into account?\n\nDon't get confused by the summation symbol ( ∑ ). This is important in calculating the time data, as the calculation involving scan rate and potential will only return the time that passed in a single potential step. To calculate the time that passes over multiple potential steps, you would therefore add the time that passes in each step together."] ### Add in the message you want to pop up here, inside the quote marks after message =. If you want a unit to appear after the correct answer, include this at the start.
+        penalty_q20 = 0.5 ### Record the penalty for each incorrect attempt
+        #feedback_q20 = ["\n\nTo find the answer, first check the units - since the calculation is to find time, the units should be in seconds. Scan rate has units of V/s, and potential has units of V, what calculation would give you an answer in s? \n\nSecond, consider scale. If the scan rate is 1 V s⁻¹, a sweep from 0 V to 1 V would take the same amount of time as from 99 V to 100 V. Does your answer take this into account?\n\nDon't get confused by the summation symbol ( ∑ ). This is important in calculating the time data, as the calculation involving scan rate and potential will only return the time that passed in a single potential step. To calculate the time that passes over multiple potential steps, you would therefore add the time that passes in each step together."] ### Add in the message you want to pop up here, inside the quote marks after message =. If you want a unit to appear after the correct answer, include this at the start.
         answer_q20 = ["The peak became bigger because more copper \nhad been deposited"] ### Record the answer for this question. The answer must be kept inside the square brackets to work. Multiple acceptable answers can be given by separating them with commas, e.g. [answer1 , answer2, answer3]
         wrong_answers_q20 = ["The peak became bigger because the diffusion \nprofile had changed", "The peak became bigger because there was \nmore copper in solution", "The peak because bigger because the \nelectrode was more negatively charged"]
         self.labels_q20 = ["The peak became bigger because the diffusion \nprofile had changed", "The peak became bigger because there was \nmore copper in solution", "The peak became bigger because more copper \nhad been deposited", "The peak because bigger because the \nelectrode was more negatively charged"] ### Record all of the possible checkboxes you want to show, including the correct answer and all wrong answers. The list of possible labels should be inside the square brackets, with each label inside quote marks. E.g. ["label 1", "label 2", label 3"]
         self.checkbutton_cols_q20 = 1 ### How many columns do you want the checkboxes to be divided between?
 
-        feedback_q20 = ["Consider what electrochemical reactions are happening during the CV, and what the result of the pause will be. \n\nThe pause function is a pause, not a stop, so reactions will continue during the pause. Look back at your answer to question 14 to help you. \n\nWhat reaction was happening when you hit pause? How will that impact the surface of your electrode? How will that impact subsequent reactions in your CV? If the peak has gotten bigger, what does that tell you about the amount of species being oxidised / reduced?"] 
+        feedback_q20 = ["\n\nConsider what electrochemical reactions are happening during the CV, and what the result of the pause will be. \n\nThe pause function is a pause, not a stop, so reactions will continue during the pause. Look back at your answer to question 14 to help you. \n\nWhat reaction was happening when you hit pause? How will that impact the surface of your electrode? How will that impact subsequent reactions in your CV? If the peak has gotten bigger, what does that tell you about the amount of species being oxidised / reduced?"] 
 
                         #The lists create a record of all of the buttons, entry fields etc as they are made so they can be disabled after an answer is given and graded
         self.button_list_q20 = []
@@ -1966,7 +1978,7 @@ class Feedback:
         ttk.Label(self.frame_disclaimer, image = self.small_osprey_logo, style="Custom.TLabel").grid(row=0, column=2, rowspan=3, sticky='nsew')
         
         # This creates a closing text statement
-        ttk.Label(self.frame_disclaimer, wraplength = 600, style="Custom.TLabel", text = "This smart worksheet, OSPREY, was created and coded by Dr Sam Perry at University of Southampton. All code used to produce OSPREY is available through the Github project page: https://github.com/Perry-SC/OSPREY_echem. The latest release is OSPREY v1.3.1, which is available online at https://doi.org/10.5281/zenodo.15125391. Reproduction and editing of the source code is permissable under a GPL v3 license. See the README file in the Github project folder for full conditions.").grid(row=0, column=1, padx=10, sticky='w')
+        ttk.Label(self.frame_disclaimer, wraplength = 600, style="Custom.TLabel", text = "This smart worksheet, OSPREY, was created and coded by Dr Sam Perry at University of Southampton. All code used to produce OSPREY is available through the Github project page: https://github.com/Perry-SC/OSPREY_echem. The latest release is OSPREY v1.3.2, which is available online at https://doi.org/10.5281/zenodo.15125391. Reproduction and editing of the source code is permissable under a GPL v3 license. See the README file in the Github project folder for full conditions.").grid(row=0, column=1, padx=10, sticky='w')
         
 
         ''' ================================================================================================================================================================= '''
@@ -1998,8 +2010,7 @@ class Feedback:
             # Update label
             label.configure(image=photo_img)
             label.image = photo_img  # prevent garbage collection
-
-        
+       
     def change_bg_color(self):
         
         style=ttk.Style()
@@ -2029,6 +2040,22 @@ class Feedback:
 
         # Store mapping
         self.image_labels[label] = original_img
+        
+    def add_image_Combobox(self, image_path, resize_x = False):
+        """
+        Load an image, create a label, and store both in the image_labels dictionary
+        """
+        original_img = Image.open(image_path)
+        
+        if resize_x != False:
+            #original_img.thumbnail((resize_x, 9999), Image.LANCZOS)
+            w,h = original_img.size
+            original_img = original_img.resize((resize_x, int(h* resize_x / w)), Image.LANCZOS)
+
+        photo_img = ImageTk.PhotoImage(original_img)
+        self.photos_list.append(photo_img)   # important: keep a reference       
+        
+        return photo_img
 
     
     ''' -------- Function to read the value from an entry box -------- '''
@@ -2182,6 +2209,20 @@ class Feedback:
     #NB: This code was taken from a geeksforgeeks post by user kapilchhipa (https://www.geeksforgeeks.org/user/kapilchhipa/contributions/?itm_source=geeksforgeeks&itm_medium=article_author&itm_campaign=auth_user) answer can be found at (https://www.geeksforgeeks.org/encrypt-and-decrypt-files-using-python/
     
     def encrypt(self, filename):
+        
+        #Load the encryption for writing the file
+        fernet = Fernet("insertyourownencryptionkeyhere")
+        
+        # opening the original file to encrypt
+        with open(filename, 'rb') as file:
+            original = file.read()
+             
+        # encrypting the file
+        encrypted = fernet.encrypt(original)
+         
+        # opening the file in write mode and writing the encrypted data
+        with open(filename, 'wb') as encrypted_file:
+            encrypted_file.write(encrypted)
 
         # try to hide the file after encryption 
         subprocess_run(f'attrib +h "{filename}"', shell=True, stdout=subprocess_DEVNULL, stderr=subprocess_DEVNULL)
@@ -2190,6 +2231,20 @@ class Feedback:
         
         # try to unhide the file so that it can be read by python
         subprocess_run(f'attrib -h "{filename}"', shell=True, stdout=subprocess_DEVNULL, stderr=subprocess_DEVNULL)
+        
+        #Load the encryption for writing the file
+        fernet = Fernet("insertyourownencryptionkeyhere")
+        
+        # opening the encrypted file
+        with open(filename, 'rb') as enc_file:
+            encrypted = enc_file.read()
+         
+        # decrypting the file
+        decrypted = fernet.decrypt(encrypted)
+         
+        # opening the file in write mode and writing the decrypted data
+        with open(filename, 'wb') as dec_file:
+            dec_file.write(decrypted)
 
             
     ''' -------- Function to write a file to / ammend a file -------- ''' 
@@ -2305,26 +2360,51 @@ class Feedback:
         row = start_row
         column = start_col
         
-        for i in range(len(labels)):#for each item that's listed in the list of labels 
-            if column == num_cols + start_col:#Dividing all of the entry labels up between 2 columns 
-                column = start_col
-                row = row+1
-            checkbutton = ttk.Checkbutton(frame_number, text = labels[i], style="Custom.TCheckbutton")
-            checkbutton.grid(column = column, row = row, padx=10, pady=5, sticky='w')
-            var = StringVar() #defines a variable for the checkbox so that it can be assigned as either right or wrong 
-            
-            if labels[i] in correct_answer:
-                checkbutton.config(variable = var, onvalue = "correct", offvalue = "wrong")
-                var.set("wrong") #the correct answer has to be set to wrong at the start to make sure it isn't ticked at the beginning 
-            else:
-                checkbutton.config(variable = var, onvalue = "wrong", offvalue = "correct")
-                var.set("correct")
+        if isinstance(labels[0], str):    
+        
+            for i in range(len(labels)):#for each item that's listed in the list of labels 
+                if column == num_cols + start_col:#Dividing all of the entry labels up between 2 columns 
+                    column = start_col
+                    row = row+1
+                checkbutton = ttk.Checkbutton(frame_number, text = labels[i], style="Custom.TCheckbutton")
+                checkbutton.grid(column = column, row = row, padx=10, pady=5, sticky='w')
+                var = StringVar() #defines a variable for the checkbox so that it can be assigned as either right or wrong 
+                
+                if labels[i] in correct_answer:
+                    checkbutton.config(variable = var, onvalue = "correct", offvalue = "wrong")
+                    var.set("wrong") #the correct answer has to be set to wrong at the start to make sure it isn't ticked at the beginning 
+                else:
+                    checkbutton.config(variable = var, onvalue = "wrong", offvalue = "correct")
+                    var.set("correct")
 
-            column = column+1
-                        
-            checkbuttons.append(checkbutton) #Add each entry box to a list so that they can be called upon to find the answer later. Since they are done in the same order, the ith label will correspond to the ith entry box
-            checkbutton_labels.append(var)
+                column = column+1
+                            
+                checkbuttons.append(checkbutton) #Add each entry box to a list so that they can be called upon to find the answer later. Since they are done in the same order, the ith label will correspond to the ith entry box
+                checkbutton_labels.append(var)
+                
             
+        else:
+            
+            for i in range(len(labels)):#for each item that's listed in the list of labels 
+                if column == num_cols + start_col:#Dividing all of the entry labels up between 2 columns 
+                    column = start_col
+                    row = row+1
+                checkbutton = ttk.Checkbutton(frame_number, image = labels[i], style="Custom.TCheckbutton")
+                checkbutton.grid(column = column, row = row, padx=10, pady=5, sticky='w')
+                var = StringVar() #defines a variable for the checkbox so that it can be assigned as either right or wrong 
+                
+                if labels[i] in correct_answer:
+                    checkbutton.config(variable = var, onvalue = "correct", offvalue = "wrong")
+                    var.set("wrong") #the correct answer has to be set to wrong at the start to make sure it isn't ticked at the beginning 
+                else:
+                    checkbutton.config(variable = var, onvalue = "wrong", offvalue = "correct")
+                    var.set("correct")
+    
+                column = column+1
+                            
+                checkbuttons.append(checkbutton) #Add each entry box to a list so that they can be called upon to find the answer later. Since they are done in the same order, the ith label will correspond to the ith entry box
+                checkbutton_labels.append(var)
+                
         return checkbuttons, checkbutton_labels
     
     ''' -------- Function to submit a value without grading -------- '''
@@ -2457,7 +2537,7 @@ class Feedback:
                 
                 # If the given answer is the correct answer, but given to the wrong number of significant figures, give a focused piece of feedback. 
                 if str(given_answer) in wrongsf:
-                    feedback = "It looks like you might have the right idea, but have inputted the answer to an incorrect number of significant figures. This worksheet requires all answer to be entered to " + str(sf) + " significant figures. Instructions for significant figures and other formatting guidelines are given at the top of this worksheet."
+                    feedback = "It looks like you might have the right idea, but have inputted the answer to an incorrect number of significant figures. This worksheet requires all answer to be entered to " + str(sf) + " significant figures. Instructions for significant figures and other formatting guidelines are given at the top of this worksheet. Don't forget, zeros are not significant!"
                 
                 else: 
                 
@@ -2613,6 +2693,10 @@ class Feedback:
                 string_wrong= str(list_wrong[0])
                 for i in range(1, len(list_wrong)):
                     string_wrong = string_wrong + " or " + str(list_wrong[i])
+            
+            if "\n" in string_wrong:
+                string_wrong = string_wrong.replace("\n", "")
+                
             #messagebox.showinfo(title = "Feedback", message = "The correct answer was not " + string_wrong +". " + str(feedback))
             CustomMessageBox(self.master, "The correct answer was not "+ string_wrong + str(feedback), self.base_font, self.bg_color)
             
@@ -2625,7 +2709,10 @@ class Feedback:
         
         # A pop up message tells the user what the correct answer should have been, and gives some feedback to the user as advice for next time
         #messagebox.showinfo(title = "Feedback", message = "The correct answer was " + str(correct_answer[0]) + str(feedback))
-        CustomMessageBox(self.master, "The correct answer was "+ feedback, self.base_font, self.bg_color)
+        print_answer = correct_answer[0]
+        if "\n" in print_answer:
+            print_answer = print_answer.replace("\n", "")     
+        CustomMessageBox(self.master, "The correct answer was "+ str(print_answer) + "." + feedback, self.base_font, self.bg_color)
         
         #Set the score as zero
         score = 0
@@ -2833,7 +2920,7 @@ class Feedback:
                         
                         # If the given answer is the correct answer, but given to the wrong number of significant figures, give a focused piece of feedback. 
                         if str(given_answer) in wrongsf:
-                            feedback = "It looks like you might have the right idea, but have inputted the answer to an incorrect number of significant figures. This worksheet requires all answer to be entered to " + str(sf) + " significant figures. Instructions for significant figures and other formatting guidelines are given at the top of this worksheet."
+                            feedback = "It looks like you might have the right idea, but have inputted the answer to an incorrect number of significant figures. This worksheet requires all answer to be entered to " + str(sf) + " significant figures. Instructions for significant figures and other formatting guidelines are given at the top of this worksheet. Don't forget, zeros are not significant!"
                         
                         else:
                         
@@ -2888,7 +2975,7 @@ class Feedback:
             self.send_to_file(fname_penalty, str(q_number)+"\t0\n") 
 
             # Add a Correct! message to the window next to the text box so the user knows that they are done. Also show the score on the screen as their score / max score 
-            ttk.Label(frame_number, text = "Correct! "+str(np.round(score,1))+" / "+str(max_score), foreground="Green", style = "Custom.TLabel").grid(row=2, column=no_cols*3+2, padx=0, sticky='w')
+            ttk.Label(frame_number, text = "Correct! "+str(np.round(score,1))+" / "+str(max_score), foreground="Green", style = "Custom.TLabel").grid(row=2, column=no_cols*3+4, padx=0, sticky='w')
             # Disables the related entry fields after the score has been awarded
             for button in buttons:
                 button.state(['disabled'])
@@ -2947,7 +3034,7 @@ class Feedback:
         score = 0
 
         # Add in a label with the final score
-        ttk.Label(frame_number, text = "Solved: 0 / "+str(max_score), foreground="Red", style = "Custom.TLabel").grid(row=2, column=no_cols*3+2, padx=0, sticky='w')
+        ttk.Label(frame_number, text = "Solved: 0 / "+str(max_score), foreground="Red", style = "Custom.TLabel").grid(row=2, column=no_cols*3+4, padx=0, sticky='w')
 
         # Disables the related entry fields after the score has been awarded
         for button in buttons:
@@ -3217,6 +3304,37 @@ class Feedback:
         else:
             return False
         
+    
+    ''' -------- Function to open a PDF file --------'''
+    
+    def open_pdf(self, pdf_path):
+        
+        # Try to automatically open the PDF file
+        
+        # --- Windows ---
+        try:
+            os.startfile(pdf_path)
+            return
+        except (AttributeError, FileNotFoundError):
+            pass
+    
+        # --- macOS ---
+        try:
+            Popen(["open", pdf_path])
+            return
+        except FileNotFoundError:
+            pass
+    
+        # --- Linux / Unix ---
+        try:
+            Popen(["xdg-open", pdf_path])
+            return
+        except FileNotFoundError:
+            pass
+        
+        # --- If all methods fail ---
+        print("Unable to open PDF automatically.")
+        
         
     ''' -------- Function to send the final complete score to file --------'''
     
@@ -3297,6 +3415,11 @@ class Feedback:
         
         # Save the PDF
         c.save()
+        
+        # Automatically open the PDF file
+        self.open_pdf(pdf_filename)
+        
+        
 
         
     ''' --- This function counts the number of significant figures that were added into a string answer. This is later used to correct for differences in 5 to report large or small numbers e.g. 1e-5 versus 1e-05 versus 1E-5 etc --- ''' 
@@ -3344,6 +3467,11 @@ def main():
     root.iconbitmap(default = icon_path)
     
     feedback = Feedback(root)
+    
+    ''' -------- Close the splash screen here --------''' 
+    if getattr(sys, "frozen", False):
+        pyi_splash.close()
+    
     root.mainloop()
 
 if __name__ == "__main__": main()
