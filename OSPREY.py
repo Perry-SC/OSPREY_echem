@@ -2468,7 +2468,7 @@ class Feedback:
             correct = [self.signif(float(e), sf) for e in correct_answer]
             #This given answer is also rounded to the same number of sfs at this point. This helps to negate issues such as trailing zeros or conflict between entering small values as decimals or using e-n 
             #given_answer = self.signif(float(given_answer), sf) #This line can be included to stop penalising adding too many significant figures 
-            if given_answer[-1] != "0": #Only run the following code if the last character of the given answer is not 0. This makes sure incorrect answers of 5.0 for integers are not corrected.
+            if given_answer[-2:] != ".0": #Only run the following code if the last characters of the given answer are not ".0". This makes sure incorrect answers of 5.0 for integers are not corrected.
                 given_answer = self.signif(float(given_answer), self.significant_length(given_answer)) #This line runs the student answer through the sigfigs function but using the number of significant figures that they gave. This can be used to solve issues with 1e05 veruss 1e5 versus 1E5 etc
         else:
             correct = [str(e).replace("–", "-").replace(" ","") for e in correct_answer] #.replace("–", "-") will swap out all – for - to get around the string comparison seeing these as different
@@ -2893,6 +2893,10 @@ class Feedback:
                 #If signficant figure adjustment is requested, this code will do it
                 if sf is not None:
                     correct = [str(self.signif(float(e), sf)) for e in correct_answer]
+                    
+                    if given_answer[-2:] != ".0": #Only run the following code if the last characters of the given answer are not ".0". This makes sure incorrect answers of 5.0 for integers are not corrected.
+                        given_answer = self.signif(float(given_answer), self.significant_length(given_answer)) #This line runs the student answer through the sigfigs function but using the number of significant figures that they gave. This can be used to solve issues with 1e05 veruss 1e5 versus 1E5 etc
+                    
                     # given_answer = self.signif(float(given_answer), sf) #This line can be included to stop penalising adding too many significant figures 
                 else:
                     correct = [str(e).replace(" ", "").replace("–", "-") for e in correct_answer] #Remove whitespace from the given answer and replace all – with -  as these would result in the strings not matching
