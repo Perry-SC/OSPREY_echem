@@ -15,5 +15,6 @@ The code can be compiled as an executable (.exe) file by running the following P
 The splash screen will, by default, be set to always appear over all other windows. This can be changed by editin the spec file that PyInstaller generates and setting always_on_top to False:
   splash=Splash(
       always_on_top=False
+      )
 
 [![DOI](https://zenodo.org/badge/958573980.svg)](https://doi.org/10.5281/zenodo.15125391)
